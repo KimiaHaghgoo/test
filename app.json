@@ -10,8 +10,11 @@
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+       "bundleIdentifier": "com.kimiahaghgoo.test"
     },
+   
+
     "android": {
       "package": "com.kimiahaghgoo.test",
       "adaptiveIcon": {
