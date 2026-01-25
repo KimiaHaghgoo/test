@@ -31,25 +31,20 @@ export default function ParentLogin() {
       return;
     }
 
-    // ✅ Success message you asked for
     Alert.alert("Saved ✅", "Your food has been saved.", [
-      {
-        text: "OK",
-        onPress: () => router.replace("/"),
-      },
+      { text: "OK", onPress: () => router.replace("/") },
     ]);
   }
 
   return (
     <ImageBackground
-      // ✅ IMPORTANT: correct relative path from app/parent-login.tsx
-      source={require("../../assets/images/parent-bg-food.jpg")}
+      // ✅ Correct for: app/parent-login.tsx  ->  assets/images/parent-food-bg.jpg
+      source={require("../assets/images/parent-food-bg.jpg")}
       style={{ flex: 1 }}
       resizeMode="cover"
     >
       <SafeAreaView style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={{ padding: 18, paddingTop: 24 }}>
-          {/* ✅ Soft overlay so text is always readable */}
           <View
             style={{
               backgroundColor: "rgba(255,255,255,0.92)",
