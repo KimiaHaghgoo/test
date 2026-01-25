@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import React, { useMemo, useState } from "react";
+import React, { useState } from "react";
 import {
   View,
   Text,
@@ -8,6 +8,7 @@ import {
   ActivityIndicator,
   Linking,
   ImageBackground,
+  Alert,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -138,9 +139,7 @@ export default function HomeScreen() {
     { label: "Vegetable dish", id: MEAL_IDS[3] },
   ];
 
-  const desserts: MenuItem[] = [
-    { label: "Dessert / Sides", id: MEAL_IDS[4] },
-  ];
+  const desserts: MenuItem[] = [{ label: "Dessert / Sides", id: MEAL_IDS[4] }];
 
   const fruits = ["Apple", "Banana", "Strawberry"];
 
@@ -172,21 +171,31 @@ export default function HomeScreen() {
 
   function chooseMeal() {
     if (!starterId || !mainId || !dessertId) {
-      alert("Please select starter, main, and dessert.");
+      Alert.alert("Missing selection", "Please select starter, main, and dessert.");
       return;
     }
 
     const summary = `
-Starter: ${starters.find(x => x.id === starterId)?.label} (ID: ${starterId})
-Main: ${mains.find(x => x.id === mainId)?.label} (ID: ${mainId})
+Starter: ${starters.find((x) => x.id === starterId)?.label} (ID: ${starterId})
+Main: ${mains.find((x) => x.id === mainId)?.label} (ID: ${mainId})
 Dessert: ${desserts[0].label} (ID: ${dessertId})
 ${fruit ? `Fruit: ${fruit}` : ""}
 `;
 
-    router.push({
-      pathname: "/parent-login",
-      params: { summary },
-    });
+    // ✅ Parent Login page removed
+    // ✅ Show success + go to the next parent screen
+    Alert.alert("Saved", "Your food has been saved.", [
+      {
+        text: "OK",
+        onPress: () => {
+          // 🔁 If your next page is named differently, change "/parent" to your real route
+          router.push({
+            pathname: "/parent",
+            params: { summary },
+          });
+        },
+      },
+    ]);
   }
 
   async function toggleApi() {
@@ -194,6 +203,7 @@ ${fruit ? `Fruit: ${fruit}` : ""}
       setApiVisible(false);
       setExpandedId(null);
       setJsonId(null);
+      setJsonText("");
       setShowAllApi(false);
       return;
     }
@@ -226,18 +236,23 @@ ${fruit ? `Fruit: ${fruit}` : ""}
     setJsonText(JSON.stringify(data, null, 2));
   }
 
+  function toggleExpanded(id: string) {
+    setExpandedId((prev) => (prev === id ? null : id));
+    // also close any open json panel when switching items
+    setJsonId((prev) => (prev === id ? prev : null));
+    setJsonText((prev) => (expandedId === id ? prev : ""));
+  }
+
   /* ================= RENDER ================= */
 
   return (
     <ImageBackground
-      source={require("../../assets/images/canteen.jpg")}
+      source={require("../assets/images/canteen.jpg")}
       style={{ flex: 1 }}
     >
       <SafeAreaView style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={{ padding: 18 }}>
-          <Text style={{ fontSize: 28, fontWeight: "800" }}>
-            School Canteen
-          </Text>
+          <Text style={{ fontSize: 28, fontWeight: "800" }}>School Canteen</Text>
           <Text style={{ color: "white", marginBottom: 12 }}>
             Parents can choose and manage meals for their kids.
           </Text>
@@ -289,13 +304,24 @@ ${fruit ? `Fruit: ${fruit}` : ""}
             >
               {fruits.map((f) => (
                 <Pressable key={f} onPress={() => setFruit(f)}>
-                  <Text>{f}</Text>
+                  <Text style={{ paddingVertical: 6 }}>{f}</Text>
                 </Pressable>
               ))}
             </AccordionSection>
           </AccordionSection>
 
-          <Pressable onPress={chooseMeal}>
+          <Pressable
+            onPress={chooseMeal}
+            style={{
+              marginTop: 10,
+              backgroundColor: "rgba(255,255,255,0.92)",
+              borderRadius: 14,
+              padding: 14,
+              alignItems: "center",
+              borderWidth: 1,
+              borderColor: "#E5E7EB",
+            }}
+          >
             <Text style={{ fontWeight: "900" }}>Choose your meal</Text>
           </Pressable>
 
@@ -305,46 +331,106 @@ ${fruit ? `Fruit: ${fruit}` : ""}
             Click here to see your food ingredients and allergens.
           </Text>
 
-          <Pressable onPress={toggleApi}>
-            <Text>{apiVisible ? "Hide API" : "Call API"}</Text>
+          <Pressable
+            onPress={toggleApi}
+            style={{
+              marginTop: 8,
+              backgroundColor: "rgba(255,255,255,0.92)",
+              borderRadius: 12,
+              padding: 12,
+              borderWidth: 1,
+              borderColor: "#E5E7EB",
+            }}
+          >
+            <Text style={{ fontWeight: "800" }}>
+              {apiVisible ? "Hide API" : "Call API"}
+            </Text>
           </Pressable>
 
-          {apiLoading && <ActivityIndicator />}
+          {apiLoading && <ActivityIndicator style={{ marginTop: 10 }} />}
 
           {apiVisible &&
             apiItems.map((meal) => (
-              <View key={meal.idMeal}>
-                <Pressable onPress={() => setExpandedId(meal.idMeal)}>
-                  <Text>ID: {meal.idMeal}</Text>
+              <View
+                key={meal.idMeal}
+                style={{
+                  marginTop: 10,
+                  padding: 12,
+                  borderRadius: 14,
+                  backgroundColor: "rgba(255,255,255,0.92)",
+                  borderWidth: 1,
+                  borderColor: "#E5E7EB",
+                }}
+              >
+                {/* ✅ Show Category + ID */}
+                <Pressable onPress={() => toggleExpanded(meal.idMeal)}>
+                  <Text style={{ fontWeight: "900" }}>
+                    {meal.strCategory ?? "Category"}{" "}
+                    <Text style={{ color: "#6B7280" }}>(ID: {meal.idMeal})</Text>
+                  </Text>
+                  <Text style={{ color: "#6B7280", marginTop: 4 }}>
+                    Tap to {expandedId === meal.idMeal ? "hide" : "view"} ingredients
+                  </Text>
                 </Pressable>
 
                 {expandedId === meal.idMeal && (
-                  <>
+                  <View style={{ marginTop: 10 }}>
                     {getMealIngredients(meal).map((i) => (
-                      <Text key={i}>• {i}</Text>
+                      <Text key={i} style={{ marginTop: 2 }}>
+                        • {i}
+                      </Text>
                     ))}
 
-                    <Pressable onPress={() => toggleJson(meal.idMeal)}>
-                      <Text>API (this ID)</Text>
+                    <Pressable
+                      onPress={() => toggleJson(meal.idMeal)}
+                      style={{ marginTop: 10 }}
+                    >
+                      <Text style={{ fontWeight: "800" }}>API (this ID)</Text>
                     </Pressable>
 
                     {jsonId === meal.idMeal && (
-                      <Text style={{ fontFamily: "Menlo", fontSize: 12 }}>
+                      <Text
+                        style={{
+                          marginTop: 8,
+                          fontFamily: "Menlo",
+                          fontSize: 12,
+                        }}
+                      >
                         {jsonText}
                       </Text>
                     )}
-                  </>
+                  </View>
                 )}
               </View>
             ))}
 
-          <Pressable onPress={() => setShowAllApi(!showAllApi)}>
-            <Text>API Code (All IDs)</Text>
+          {/* ✅ Full API JSON for all meals */}
+          <Pressable
+            onPress={() => setShowAllApi(!showAllApi)}
+            style={{
+              marginTop: 14,
+              backgroundColor: "rgba(255,255,255,0.92)",
+              borderRadius: 12,
+              padding: 12,
+              borderWidth: 1,
+              borderColor: "#E5E7EB",
+            }}
+          >
+            <Text style={{ fontWeight: "800" }}>
+              {showAllApi ? "Hide API Code (All IDs)" : "API Code (All IDs)"}
+            </Text>
           </Pressable>
 
           {showAllApi && (
-            <Text style={{ fontFamily: "Menlo", fontSize: 12 }}>
-              {JSON.stringify(MEAL_IDS, null, 2)}
+            <Text style={{ marginTop: 8, fontFamily: "Menlo", fontSize: 12 }}>
+              {JSON.stringify(
+                {
+                  ids: MEAL_IDS,
+                  meals: apiItems,
+                },
+                null,
+                2
+              )}
             </Text>
           )}
         </ScrollView>
