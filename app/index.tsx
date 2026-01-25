@@ -88,9 +88,7 @@ function SelectableList({
               borderRadius: 12,
               borderWidth: 1,
               borderColor: isSelected ? "#111827" : "#E5E7EB",
-              backgroundColor: isSelected
-                ? "rgba(17,24,39,0.08)"
-                : "white",
+              backgroundColor: isSelected ? "rgba(17,24,39,0.08)" : "white",
             }}
           >
             <Text style={{ fontWeight: "700" }}>
@@ -139,7 +137,12 @@ export default function HomeScreen() {
     { label: "Vegetable dish", id: MEAL_IDS[3] },
   ];
 
-  const desserts: MenuItem[] = [{ label: "Dessert / Sides", id: MEAL_IDS[4] }];
+  
+    const desserts: MenuItem[] = [
+    { label: "Pineapple", id: "pineapple" },
+    { label: "Chocolate cake", id: "chocolate-cake" },
+  ];
+  
 
   const fruits = ["Apple", "Banana", "Strawberry"];
 
@@ -176,27 +179,28 @@ export default function HomeScreen() {
     }
 
     const summary = `
-Starter: ${starters.find((x) => x.id === starterId)?.label} (ID: ${starterId})
-Main: ${mains.find((x) => x.id === mainId)?.label} (ID: ${mainId})
-Dessert: ${desserts[0].label} (ID: ${dessertId})
-${fruit ? `Fruit: ${fruit}` : ""}
-`;
+  Starter: ${starters.find((x) => x.id === starterId)?.label} (ID: ${starterId})
+  Main: ${mains.find((x) => x.id === mainId)?.label} (ID: ${mainId})
+  Dessert: ${desserts[0].label} (ID: ${dessertId})
+  ${fruit ? `Fruit: ${fruit}` : ""}
+  `;
 
-    // ✅ Parent Login page removed
-    // ✅ Show success + go to the next parent screen
-    Alert.alert("Saved", "Your food has been saved.", [
-      {
-        text: "OK",
-        onPress: () => {
-          // 🔁 If your next page is named differently, change "/parent" to your real route
-          router.push({
-            pathname: "/parent",
-            params: { summary },
-          });
-        },
+    // ✅ No message here — go directly to Parent Login
+    router.push({
+      pathname: "/parent-login",
+      params: {
+        summary,
+        starterId,
+        mainId,
+        dessertId,
+        fruit: fruit ?? "",
       },
-    ]);
+    });
   }
+
+
+
+
 
   async function toggleApi() {
     if (apiVisible) {
@@ -238,7 +242,6 @@ ${fruit ? `Fruit: ${fruit}` : ""}
 
   function toggleExpanded(id: string) {
     setExpandedId((prev) => (prev === id ? null : id));
-    // also close any open json panel when switching items
     setJsonId((prev) => (prev === id ? prev : null));
     setJsonText((prev) => (expandedId === id ? prev : ""));
   }
@@ -251,14 +254,34 @@ ${fruit ? `Fruit: ${fruit}` : ""}
       style={{ flex: 1 }}
     >
       <SafeAreaView style={{ flex: 1 }}>
-        <ScrollView contentContainerStyle={{ padding: 18 }}>
+        <ScrollView contentContainerStyle={{ padding: 18, paddingTop: 30 }}>
           <Text style={{ fontSize: 28, fontWeight: "800" }}>School Canteen</Text>
-          <Text style={{ color: "white", marginBottom: 12 }}>
+
+          <Text
+            style={{
+              color: "white",
+              marginBottom: 12,
+              fontWeight: "900",
+              fontSize: 16,
+            }}
+          >
             Parents can choose and manage meals for their kids.
           </Text>
 
-          <Pressable onPress={openWebsite}>
-            <Text style={{ fontWeight: "700" }}>Our Website</Text>
+          {/* ✅ Website button (before menu) */}
+          <Pressable
+            onPress={openWebsite}
+            style={{
+              backgroundColor: "rgba(255,255,255,0.92)",
+              borderRadius: 14,
+              padding: 12,
+              borderWidth: 1,
+              borderColor: "#E5E7EB",
+              alignItems: "center",
+              marginBottom: 10,
+            }}
+          >
+            <Text style={{ fontWeight: "900" }}>Our Website</Text>
           </Pressable>
 
           {/* MENU */}
@@ -286,6 +309,7 @@ ${fruit ? `Fruit: ${fruit}` : ""}
             />
           </AccordionSection>
 
+          {/* ✅ Dessert only (fruit moved outside so dessert is clickable) */}
           <AccordionSection
             title="Dessert + Sides"
             open={openDesserts}
@@ -296,18 +320,39 @@ ${fruit ? `Fruit: ${fruit}` : ""}
               selectedId={dessertId}
               onSelect={(i) => setDessertId(i.id)}
             />
+          </AccordionSection>
 
-            <AccordionSection
-              title="Fruit (optional)"
-              open={openFruits}
-              onToggle={() => setOpenFruits(!openFruits)}
-            >
-              {fruits.map((f) => (
-                <Pressable key={f} onPress={() => setFruit(f)}>
-                  <Text style={{ paddingVertical: 6 }}>{f}</Text>
-                </Pressable>
-              ))}
-            </AccordionSection>
+          {/* ✅ Fruit section (separate accordion) */}
+          <AccordionSection
+            title="Fruit (optional)"
+            open={openFruits}
+            onToggle={() => setOpenFruits(!openFruits)}
+          >
+            <View style={{ gap: 8 }}>
+              {fruits.map((f) => {
+                const isSelected = fruit === f;
+
+                return (
+                  <Pressable
+                    key={f}
+                    onPress={() => setFruit(f)}
+                    style={{
+                      padding: 12,
+                      borderRadius: 12,
+                      borderWidth: 1,
+                      borderColor: isSelected ? "#111827" : "#E5E7EB",
+                      backgroundColor: isSelected
+                        ? "rgba(17,24,39,0.08)"
+                        : "white",
+                    }}
+                  >
+                    <Text style={{ fontWeight: isSelected ? "900" : "700" }}>
+                      {f}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
           </AccordionSection>
 
           <Pressable
@@ -326,10 +371,23 @@ ${fruit ? `Fruit: ${fruit}` : ""}
           </Pressable>
 
           {/* API */}
-          <Text style={{ marginTop: 20, fontWeight: "800" }}>Foods ID</Text>
-          <Text style={{ color: "#6B7280" }}>
-            Click here to see your food ingredients and allergens.
-          </Text>
+          
+
+          <View
+            style={{
+              marginTop: 20,
+              backgroundColor: "rgba(255,255,255,0.92)",
+              borderRadius: 16,
+              borderWidth: 1,
+              borderColor: "#E5E7EB",
+              padding: 14,
+            }}
+          >
+            <Text style={{ fontWeight: "900", fontSize: 15 }}>Foods ID</Text>
+            <Text style={{ marginTop: 6, fontWeight: "900", color: "#111827" }}>
+              Click here to see your food ingredients and allergens ⬇️
+            </Text>
+          </View>
 
           <Pressable
             onPress={toggleApi}
@@ -362,14 +420,14 @@ ${fruit ? `Fruit: ${fruit}` : ""}
                   borderColor: "#E5E7EB",
                 }}
               >
-                {/* ✅ Show Category + ID */}
                 <Pressable onPress={() => toggleExpanded(meal.idMeal)}>
                   <Text style={{ fontWeight: "900" }}>
                     {meal.strCategory ?? "Category"}{" "}
                     <Text style={{ color: "#6B7280" }}>(ID: {meal.idMeal})</Text>
                   </Text>
                   <Text style={{ color: "#6B7280", marginTop: 4 }}>
-                    Tap to {expandedId === meal.idMeal ? "hide" : "view"} ingredients
+                    Tap to {expandedId === meal.idMeal ? "hide" : "view"}{" "}
+                    ingredients
                   </Text>
                 </Pressable>
 
@@ -388,16 +446,28 @@ ${fruit ? `Fruit: ${fruit}` : ""}
                       <Text style={{ fontWeight: "800" }}>API (this ID)</Text>
                     </Pressable>
 
+                    {/* ✅ JSON in white box */}
                     {jsonId === meal.idMeal && (
-                      <Text
+                      <View
                         style={{
                           marginTop: 8,
-                          fontFamily: "Menlo",
-                          fontSize: 12,
+                          backgroundColor: "white",
+                          borderRadius: 12,
+                          padding: 12,
+                          borderWidth: 1,
+                          borderColor: "#E5E7EB",
                         }}
                       >
-                        {jsonText}
-                      </Text>
+                        <Text
+                          style={{
+                            fontFamily: "Menlo",
+                            fontSize: 12,
+                            color: "#111827",
+                          }}
+                        >
+                          {jsonText}
+                        </Text>
+                      </View>
                     )}
                   </View>
                 )}
@@ -421,17 +491,28 @@ ${fruit ? `Fruit: ${fruit}` : ""}
             </Text>
           </Pressable>
 
+          {/* ✅ JSON in white box */}
           {showAllApi && (
-            <Text style={{ marginTop: 8, fontFamily: "Menlo", fontSize: 12 }}>
-              {JSON.stringify(
-                {
-                  ids: MEAL_IDS,
-                  meals: apiItems,
-                },
-                null,
-                2
-              )}
-            </Text>
+            <View
+              style={{
+                marginTop: 8,
+                backgroundColor: "white",
+                borderRadius: 12,
+                padding: 12,
+                borderWidth: 1,
+                borderColor: "#E5E7EB",
+              }}
+            >
+              <Text
+                style={{
+                  fontFamily: "Menlo",
+                  fontSize: 12,
+                  color: "#111827",
+                }}
+              >
+                {JSON.stringify({ ids: MEAL_IDS, meals: apiItems }, null, 2)}
+              </Text>
+            </View>
           )}
         </ScrollView>
       </SafeAreaView>
