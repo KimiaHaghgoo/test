@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   View,
   Text,
@@ -11,230 +11,342 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+/* ================= UI HELPERS ================= */
+
+function AccordionSection({
+  title,
+  subtitle,
+  open,
+  onToggle,
+  children,
+}: {
+  title: string;
+  subtitle?: string;
+  open: boolean;
+  onToggle: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <View
+      style={{
+        backgroundColor: "rgba(255,255,255,0.92)",
+        borderRadius: 16,
+        borderWidth: 1,
+        borderColor: "#E5E7EB",
+        marginBottom: 10,
+        overflow: "hidden",
+      }}
+    >
+      <Pressable
+        onPress={onToggle}
+        style={{
+          padding: 14,
+          flexDirection: "row",
+          justifyContent: "space-between",
+        }}
+      >
+        <View style={{ flex: 1 }}>
+          <Text style={{ fontWeight: "800", fontSize: 15 }}>{title}</Text>
+          {subtitle && (
+            <Text style={{ marginTop: 4, color: "#6B7280", fontSize: 12 }}>
+              {subtitle}
+            </Text>
+          )}
+        </View>
+        <Text style={{ fontWeight: "900", fontSize: 18 }}>
+          {open ? "–" : "+"}
+        </Text>
+      </Pressable>
+
+      {open && <View style={{ padding: 14 }}>{children}</View>}
+    </View>
+  );
+}
+
+type MenuItem = { label: string; id: string };
+
+function SelectableList({
+  items,
+  selectedId,
+  onSelect,
+}: {
+  items: MenuItem[];
+  selectedId: string | null;
+  onSelect: (item: MenuItem) => void;
+}) {
+  return (
+    <View style={{ gap: 8 }}>
+      {items.map((item) => {
+        const isSelected = selectedId === item.id;
+        return (
+          <Pressable
+            key={item.id}
+            onPress={() => onSelect(item)}
+            style={{
+              padding: 12,
+              borderRadius: 12,
+              borderWidth: 1,
+              borderColor: isSelected ? "#111827" : "#E5E7EB",
+              backgroundColor: isSelected
+                ? "rgba(17,24,39,0.08)"
+                : "white",
+            }}
+          >
+            <Text style={{ fontWeight: "700" }}>
+              {item.label}{" "}
+              <Text style={{ color: "#6B7280" }}>(ID: {item.id})</Text>
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/* ================= API HELPERS ================= */
+
+function getMealIngredients(meal: any) {
+  const list: string[] = [];
+  for (let i = 1; i <= 20; i++) {
+    const ing = meal?.[`strIngredient${i}`];
+    const measure = meal?.[`strMeasure${i}`];
+    if (ing && ing.trim()) {
+      list.push(`${measure ?? ""} ${ing}`.trim());
+    }
+  }
+  return list;
+}
+
+/* ================= SCREEN ================= */
+
 export default function HomeScreen() {
-  const API_URL = "https://httpbin.org/anything/running-test";
   const WEBSITE_URL = "https://www.orbitsoft.co.uk/Canteen.html";
 
-  const [loading, setLoading] = useState(false);
-  const [apiVisible, setApiVisible] = useState(false);
-  const [result, setResult] = useState("");
+  /* ✅ SINGLE SOURCE OF TRUTH (5 IDs only) */
+  const MEAL_IDS = ["52772", "52874", "52819", "52785", "52802"];
+  const lookupUrl = (id: string) =>
+    `https://www.themealdb.com/api/json/v1/1/lookup.php?i=${id}`;
 
-  async function toggleApi() {
-    // If visible -> hide it
-    if (apiVisible) {
-      setApiVisible(false);
+  /* ---------- Menu data ---------- */
+  const starters: MenuItem[] = [
+    { label: "Soup", id: MEAL_IDS[0] },
+    { label: "Pasta", id: MEAL_IDS[1] },
+  ];
+
+  const mains: MenuItem[] = [
+    { label: "Chicken & rice", id: MEAL_IDS[2] },
+    { label: "Vegetable dish", id: MEAL_IDS[3] },
+  ];
+
+  const desserts: MenuItem[] = [
+    { label: "Dessert / Sides", id: MEAL_IDS[4] },
+  ];
+
+  const fruits = ["Apple", "Banana", "Strawberry"];
+
+  /* ---------- State ---------- */
+  const [openStarters, setOpenStarters] = useState(false);
+  const [openMains, setOpenMains] = useState(false);
+  const [openDesserts, setOpenDesserts] = useState(false);
+  const [openFruits, setOpenFruits] = useState(false);
+
+  const [starterId, setStarterId] = useState<string | null>(null);
+  const [mainId, setMainId] = useState<string | null>(null);
+  const [dessertId, setDessertId] = useState<string | null>(null);
+  const [fruit, setFruit] = useState<string | null>(null);
+
+  /* ---------- API State ---------- */
+  const [apiVisible, setApiVisible] = useState(false);
+  const [apiLoading, setApiLoading] = useState(false);
+  const [apiItems, setApiItems] = useState<any[]>([]);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [jsonId, setJsonId] = useState<string | null>(null);
+  const [jsonText, setJsonText] = useState("");
+  const [showAllApi, setShowAllApi] = useState(false);
+
+  /* ---------- Actions ---------- */
+
+  async function openWebsite() {
+    await Linking.openURL(WEBSITE_URL);
+  }
+
+  function chooseMeal() {
+    if (!starterId || !mainId || !dessertId) {
+      alert("Please select starter, main, and dessert.");
       return;
     }
 
-    // If hidden -> show + fetch
-    try {
-      setLoading(true);
-      setResult("");
-      setApiVisible(true);
+    const summary = `
+Starter: ${starters.find(x => x.id === starterId)?.label} (ID: ${starterId})
+Main: ${mains.find(x => x.id === mainId)?.label} (ID: ${mainId})
+Dessert: ${desserts[0].label} (ID: ${dessertId})
+${fruit ? `Fruit: ${fruit}` : ""}
+`;
 
-      const res = await fetch(API_URL);
-      const data = await res.json();
-      setResult(JSON.stringify(data, null, 2));
-    } catch (e: any) {
-      setResult("Error: " + (e?.message ?? String(e)));
-    } finally {
-      setLoading(false);
-    }
+    router.push({
+      pathname: "/parent-login",
+      params: { summary },
+    });
   }
 
-  async function openWebsite() {
-    try {
-      const url = WEBSITE_URL.startsWith("http") ? WEBSITE_URL : `https://${WEBSITE_URL}`;
-      const canOpen = await Linking.canOpenURL(url);
-      if (!canOpen) {
-        alert("Couldn't open the website link.");
-        return;
-      }
-      await Linking.openURL(url);
-    } catch {
-      alert("Something went wrong opening the website.");
+  async function toggleApi() {
+    if (apiVisible) {
+      setApiVisible(false);
+      setExpandedId(null);
+      setJsonId(null);
+      setShowAllApi(false);
+      return;
     }
+
+    setApiVisible(true);
+    setApiLoading(true);
+
+    const results = await Promise.all(
+      MEAL_IDS.map(async (id) => {
+        const res = await fetch(lookupUrl(id));
+        const data = await res.json();
+        return data.meals?.[0];
+      })
+    );
+
+    setApiItems(results.filter(Boolean));
+    setApiLoading(false);
   }
 
-  const todayMenu = useMemo(
-    () => [
-      { name: "Chicken & rice", tag: "Hot meal" },
-      { name: "Veggie pasta", tag: "Vegetarian" },
-      { name: "Fruit pot", tag: "Snack" },
-    ],
-    []
-  );
+  async function toggleJson(id: string) {
+    if (jsonId === id) {
+      setJsonId(null);
+      setJsonText("");
+      return;
+    }
+
+    const res = await fetch(lookupUrl(id));
+    const data = await res.json();
+    setJsonId(id);
+    setJsonText(JSON.stringify(data, null, 2));
+  }
+
+  /* ================= RENDER ================= */
 
   return (
     <ImageBackground
-   
-  source={require("../../assets/images/canteen.jpg")}
-
-    
+      source={require("../../assets/images/canteen.jpg")}
       style={{ flex: 1 }}
-      resizeMode="cover"
     >
       <SafeAreaView style={{ flex: 1 }}>
-        <ScrollView
-          contentContainerStyle={{
-            flexGrow: 1,
-            padding: 18,
-            paddingTop: 24, // moves everything slightly down
-            
-           
-          }}
-        >
-          {/* Header */}
-          <View style={{ marginBottom: 14 }}>
-            <Text style={{ fontSize: 28, fontWeight: "800" }}>School Canteen</Text>
-            <Text style={{ marginTop: 6, color: "white" , fontWeight:"500"}}>
-              Parents can choose and manage meals for their kids.
-            </Text>
-          </View>
+        <ScrollView contentContainerStyle={{ padding: 18 }}>
+          <Text style={{ fontSize: 28, fontWeight: "800" }}>
+            School Canteen
+          </Text>
+          <Text style={{ color: "white", marginBottom: 12 }}>
+            Parents can choose and manage meals for their kids.
+          </Text>
 
-          {/* Quick actions */}
-          <View style={{ flexDirection: "row", gap: 10, marginBottom: 14 }}>
-            <Pressable
-              onPress={openWebsite}
-              style={{
-                flex: 1,
-                backgroundColor: "rgba(255,255,255,0.92)",
-                padding: 14,
-                borderRadius: 14,
-                borderWidth: 1,
-                borderColor: "#E5E7EB",
-              }}
-            >
-              <Text style={{ fontWeight: "700", fontSize: 16 }}>Our Website</Text>
-              <Text style={{ marginTop: 4, color: "#6B7280", fontSize: 12 }}>
-                Tap to learn more
-              </Text>
-            </Pressable>
+          <Pressable onPress={openWebsite}>
+            <Text style={{ fontWeight: "700" }}>Our Website</Text>
+          </Pressable>
 
-            <Pressable
-              onPress={() => router.push("/parent-login")}
-              style={{
-                flex: 1,
-                backgroundColor: "rgba(255,255,255,0.92)",
-                padding: 14,
-                borderRadius: 14,
-                borderWidth: 1,
-                borderColor: "#E5E7EB",
-              }}
-            >
-              <Text style={{ fontWeight: "700", fontSize: 16 }}>Parent Login</Text>
-              <Text style={{ marginTop: 4, color: "#6B7280", fontSize: 12 }}>
-                Enter name + child ID
-              </Text>
-            </Pressable>
-          </View>
-
-          {/* Menu card */}
-          <View
-            style={{
-              backgroundColor: "rgba(255,255,255,0.92)",
-              borderRadius: 16,
-              padding: 16,
-              borderWidth: 1,
-              borderColor: "#E5E7EB",
-              marginBottom: 14,
-            }}
+          {/* MENU */}
+          <AccordionSection
+            title="Starters"
+            open={openStarters}
+            onToggle={() => setOpenStarters(!openStarters)}
           >
-            <Text style={{ fontSize: 16, fontWeight: "800", marginBottom: 10 }}>
-              Today’s Menu
-            </Text>
+            <SelectableList
+              items={starters}
+              selectedId={starterId}
+              onSelect={(i) => setStarterId(i.id)}
+            />
+          </AccordionSection>
 
-            {todayMenu.map((item, idx) => (
-              <View
-                key={idx}
-                style={{
-                  paddingVertical: 10,
-                  borderTopWidth: idx === 0 ? 0 : 1,
-                  borderTopColor: "#F1F5F9",
-                  flexDirection: "row",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                }}
-              >
-                <Text style={{ fontWeight: "600" }}>{item.name}</Text>
-                <Text style={{ color: "#6B7280", fontSize: 12 }}>{item.tag}</Text>
+          <AccordionSection
+            title="Main"
+            open={openMains}
+            onToggle={() => setOpenMains(!openMains)}
+          >
+            <SelectableList
+              items={mains}
+              selectedId={mainId}
+              onSelect={(i) => setMainId(i.id)}
+            />
+          </AccordionSection>
+
+          <AccordionSection
+            title="Dessert + Sides"
+            open={openDesserts}
+            onToggle={() => setOpenDesserts(!openDesserts)}
+          >
+            <SelectableList
+              items={desserts}
+              selectedId={dessertId}
+              onSelect={(i) => setDessertId(i.id)}
+            />
+
+            <AccordionSection
+              title="Fruit (optional)"
+              open={openFruits}
+              onToggle={() => setOpenFruits(!openFruits)}
+            >
+              {fruits.map((f) => (
+                <Pressable key={f} onPress={() => setFruit(f)}>
+                  <Text>{f}</Text>
+                </Pressable>
+              ))}
+            </AccordionSection>
+          </AccordionSection>
+
+          <Pressable onPress={chooseMeal}>
+            <Text style={{ fontWeight: "900" }}>Choose your meal</Text>
+          </Pressable>
+
+          {/* API */}
+          <Text style={{ marginTop: 20, fontWeight: "800" }}>Foods ID</Text>
+          <Text style={{ color: "#6B7280" }}>
+            Click here to see your food ingredients and allergens.
+          </Text>
+
+          <Pressable onPress={toggleApi}>
+            <Text>{apiVisible ? "Hide API" : "Call API"}</Text>
+          </Pressable>
+
+          {apiLoading && <ActivityIndicator />}
+
+          {apiVisible &&
+            apiItems.map((meal) => (
+              <View key={meal.idMeal}>
+                <Pressable onPress={() => setExpandedId(meal.idMeal)}>
+                  <Text>ID: {meal.idMeal}</Text>
+                </Pressable>
+
+                {expandedId === meal.idMeal && (
+                  <>
+                    {getMealIngredients(meal).map((i) => (
+                      <Text key={i}>• {i}</Text>
+                    ))}
+
+                    <Pressable onPress={() => toggleJson(meal.idMeal)}>
+                      <Text>API (this ID)</Text>
+                    </Pressable>
+
+                    {jsonId === meal.idMeal && (
+                      <Text style={{ fontFamily: "Menlo", fontSize: 12 }}>
+                        {jsonText}
+                      </Text>
+                    )}
+                  </>
+                )}
               </View>
             ))}
 
-            <Pressable
-              onPress={() => alert("Coming soon: choose meals for the week")}
-              style={{
-                marginTop: 12,
-                backgroundColor: "#111827",
-                paddingVertical: 12,
-                borderRadius: 12,
-                alignItems: "center",
-              }}
-            >
-              <Text style={{ color: "white", fontWeight: "700" }}>
-                Choose meals for the week
-              </Text>
-            </Pressable>
-          </View>
+          <Pressable onPress={() => setShowAllApi(!showAllApi)}>
+            <Text>API Code (All IDs)</Text>
+          </Pressable>
 
-          {/* API section */}
-          <View
-            style={{
-              backgroundColor: "rgba(255,255,255,0.92)",
-              borderRadius: 16,
-              padding: 16,
-              borderWidth: 1,
-              borderColor: "#E5E7EB",
-              marginBottom: 40,
-            }}
-          >
-            <Text style={{ fontSize: 16, fontWeight: "800" }}>API Demo</Text>
-            <Text style={{ marginTop: 6, color: "#6B7280" }}>
-              Tap the button to {apiVisible ? "hide" : "fetch"} the API response.
+          {showAllApi && (
+            <Text style={{ fontFamily: "Menlo", fontSize: 12 }}>
+              {JSON.stringify(MEAL_IDS, null, 2)}
             </Text>
-
-            <Pressable
-              onPress={toggleApi}
-              disabled={loading}
-              style={{
-                marginTop: 12,
-                backgroundColor: apiVisible ? "#374151" : "#2563EB",
-                paddingVertical: 12,
-                borderRadius: 12,
-                alignItems: "center",
-                opacity: loading ? 0.6 : 1,
-              }}
-            >
-              <Text style={{ color: "white", fontWeight: "800" }}>
-                {apiVisible ? "Hide API" : "Call API"}
-              </Text>
-            </Pressable>
-
-            {/* Only show result when visible */}
-            {apiVisible ? (
-              <View
-                style={{
-                  marginTop: 12,
-                  backgroundColor: "rgba(249,250,251,0.95)",
-                  borderRadius: 12,
-                  padding: 12,
-                  borderWidth: 1,
-                  borderColor: "#E5E7EB",
-                }}
-              >
-                {loading ? (
-                  <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-                    <ActivityIndicator />
-                    <Text style={{ color: "#6B7280" }}>Loading...</Text>
-                  </View>
-                ) : (
-                  <Text style={{ fontFamily: "Courier", fontSize: 12 }}>
-                    {result || "No result yet."}
-                  </Text>
-                )}
-              </View>
-            ) : null}
-          </View>
+          )}
         </ScrollView>
       </SafeAreaView>
     </ImageBackground>

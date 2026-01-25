@@ -1,59 +1,51 @@
 {
   "expo": {
-    "name": "Test",
-    "slug": "Test",
-   
+    "name": "School Meal",
+    "slug": "school-meal",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/icon.png",
-    "scheme": "test",
+    "icon": "./assets/images/icon-broccoli.png",
+    "scheme": "schoolmeal",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
-       "bundleIdentifier": "com.kimiahaghgoo.test"
+      "bundleIdentifier": "com.kimiahaghgoo.schoolmeal",
+      "infoPlist": { "ITSAppUsesNonExemptEncryption": false }
     },
-   
-
     "android": {
-      "package": "com.kimiahaghgoo.test",
+      "package": "com.kimiahaghgoo.schoolmeal",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#BEF4C7",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
-      },
-      "edgeToEdgeEnabled": true,
-      "predictiveBackGestureEnabled": false
+      }
     },
     "web": {
       "output": "static",
       "favicon": "./assets/images/favicon.png"
     },
-    "plugins": [
-      "expo-router",
-      [
-        "expo-splash-screen",
-        {
-          "image": "./assets/images/splash-icon.png",
-          "imageWidth": 200,
-          "resizeMode": "contain",
-          "backgroundColor": "#ffffff",
-          "dark": {
-            "backgroundColor": "#000000"
-          }
-        }
-      ]
-    ],
-    "experiments": {
-      "typedRoutes": true,
-      "reactCompiler": true
+   "plugins": [
+  "expo-router",
+  [
+    "expo-splash-screen",
+    {
+      "image": "./assets/images/splash-hello-broccoli.png",
+      "imageWidth": 320,
+      "resizeMode": "contain",
+      "backgroundColor": "#ffffff",
+      "dark": { "backgroundColor": "#000000" }
+    }
+  ]
+  
+],
+    "runtimeVersion": { "policy": "appVersion" },
+    "updates": {
+      "url": "https://u.expo.dev/91e666b9-8fa9-4490-afb8-a24779e668a3"
     },
     "extra": {
-      "router": {},
-      "eas": {
-        "projectId": "91e666b9-8fa9-4490-afb8-a24779e668a3"
-      }
-    }
+      "eas": { "projectId": "91e666b9-8fa9-4490-afb8-a24779e668a3" }
+    },
+    "owner": "kimiahaghgoo"
   }
 }
